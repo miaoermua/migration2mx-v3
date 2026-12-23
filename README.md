@@ -14,6 +14,7 @@ Mix Space（mx-core）API **v2 → v3** 迁移资料合集。
 | [02 · v3 功能亮点](./docs/02-v3-features.md) | v3 新增能力与使用方式：统一信封与 `meta`、Turnstile 验证码、评论增强、批量正文、Enrichment、会员/读者、AI、Companion 等 |
 | [03 · 接口变迁](./docs/03-api-changes.md) | 协议差异全表：响应信封、分页字段、错误体与错误码、字段级差异、路由新增/移除清单 |
 | [04 · 部署变化](./docs/04-deployment-changes.md) | 运行时要求、Docker 镜像、环境变量、v18 升级流程、数据库迁移、主题侧部署自检 |
+| [05 · 官方原版迁移文档](./docs/05-upstream-migrations.md) | Mix Space 官方 v12→v18 各版本升级指南镜像（`docs/upstream/`），含逐级升级路线 |
 
 ## 一句话速览
 
