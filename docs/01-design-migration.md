@@ -129,7 +129,14 @@
   - `unavailable` / `invalid` 照旧
 - 注意缓存：aggregate 原 revalidate 600s，开发模式 0；主题配置需要同样处理（或者独立缓存 tag）
 
-### 3.8 Mock / 测试 / 文档
+### 3.8 实时通道（如果后端升到 v14+）
+
+core v14 已移除 socket.io，实时通道改为原生 WebSocket（`/ws/web`、`/ws/admin`，事件名点号化）。
+Design 现在 `src/lib/realtime/client.ts` 用的是 `socket.io-client` 4.x + `/socket.io` + namespace 方式，
+**只要目标后端是 v14 及以上就必须同时迁移实时层**（可用 `@mx-space/ws-client` 或原生 `WebSocket`），
+否则前端页面能开但实时连接（在线人数、评论/动态推送等）会连不上。详见 [04-deployment-changes.md §9](./04-deployment-changes.md#9-前端--主题侧新增注意实时通道v14)。
+
+### 3.9 Mock / 测试 / 文档
 
 - `src/lib/api/mock/fixtures.ts`、`handlers.ts`
   - mock 响应统一改为 v3 形状：`{ data, meta: { pagination } }`、错误 `{ error: { code, message } }`

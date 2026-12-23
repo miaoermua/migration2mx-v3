@@ -116,7 +116,41 @@
 
 ---
 
-## 8. 升完后的自检清单
+## 8. v12 → v18 分版本升级路线（官方迁移指南）
+
+> 来源：<https://mx-space.js.org/docs/migrate/>（各版本单独一篇：v12-to-v13、v13-to-v14、v14-to-v15、v15-to-v16、v16-to-v17、v18-preparation）
+
+**不能从 v12 一步跳到 v18**：v18 要求先到 v17.1.0（更早实例先按历史指南逐级升级）。
+每一级流程基本一致：**备份 → 固定该版本镜像 tag → `docker compose up -d`（`mx-migrate` 自动跑迁移）→ 验证 → 再升下一级**。
+
+| 升级步骤 | 是否动数据库 | 关键变化 |
+| --- | --- | --- |
+| **v12 → v13** | **不动 schema**（PostgreSQL，无 migration） | V3 API 契约切换：`/api/v2/*` → `/api/v3/*`，信封 `{ data, meta }`，字段统一 snake_case，named view（card/detail）；mx-admin 要同步升 v8；@mx-space/api-client 可升 v5（带 legacy adapter） |
+| **v13 → v14** | 要（`mx-migrate` 自动跑迁移 0033 / 0035 / 0039 / 0040 / 0041 等） | 实时通道 **socket.io → 原生 WebSocket**（`/ws/web`、`/ws/admin`，消息 `{ v:1, event, payload?, id? }`），反代要转发 Upgrade；事件名点号化（`POST_CREATE` → `post.create`）；内容编辑改修订树（旧 draft/version 接口失效）；源码部署需 Node 22.12+ |
+| **v14 → v15** | 发布前 `mx-migrate` | 最低运行时统一 **Node.js 26**（Node 22/24 不再支持；Node 26 无内置 corepack） |
+| **v15 → v16** | 要（`0047_language_tag_bcp47`，无 down） | 语言标签统一 **BCP 47**：`zh`/`en`/`ja` → `zh-CN`/`en-US`/`ja-JP`；`jp`/`cn`/`english` 别名不再接受；`tw` 是阿坎语不能代替 `zh-TW` |
+| **v16 → v17** | 要（`0048` 重建 `ai_agent_conversations`） | 清空旧 Agent 历史对话；Admin 与 Core 必须同版本 |
+| **v17.1.0 → v18** | 要（`20261109-canonical-config`、`20261109-required-secret-storage`、AI 指标回填） | 强制加密：`MX_ENCRYPT_KEY`/`ENCRYPT_KEY` 显式 64 位 hex；`JWT_SECRET` ≥32 字符；删除 `ENCRYPT_ENABLE` / `ENCRYPT_ALGORITHM`；配置规范化迁移必须停旧副本后跑 `migrate`；可用 `upgrade:check` / `upgrade:rotate-jwt` |
+
+要点：
+- **v3 协议切换本身（v12→v13）不动数据库**，只是 wire 变化；但从 12 到 18 的路上会经过 v14/v16/v17/v18 的库迁移，Docker 下都由 `mx-migrate` 自动完成（不要删这个一次性服务；`mx-core` 会等它 `service_completed_successfully` 再启动）
+- v18 的配置迁移是维护窗口操作：先停全部旧副本/写入者，迁移后旧版本不能再写回
+- 每一级都可以单独验证 + 回退；回退涉及数据时用升级前快照和原密钥
+
+---
+
+## 9. 前端 / 主题侧新增注意：实时通道（v14）
+
+如果主题/前端用到了实时功能（如 Design 的 `src/lib/realtime/client.ts` 使用 `socket.io-client`）：
+**v14 起服务端已彻底移除 socket.io**，必须迁到原生 WebSocket：
+- 公网路径 `/ws/web`、管理端 `/ws/admin`，消息信封 `{ v:1, event, payload?, id? }`
+- 可用官方零依赖包 `@mx-space/ws-client@0.1.0`，或自己用原生 `WebSocket`
+- 事件名改为点号命名（`post.create`、`note.create` 等），写错会被静默丢弃
+- 反向代理要转发 WebSocket Upgrade（`/ws/`）
+
+---
+
+## 10. 升完后的自检清单
 
 - [ ] `GET /api/v3/ping` 返回正常
 - [ ] `GET /api/v3/aggregate` 返回 `{ data: { user, seo, url, comment_options, latest_note_id, ai, captcha } }`
